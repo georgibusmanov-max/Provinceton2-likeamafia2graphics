@@ -29,6 +29,18 @@ jobs:
           RUN_ID: ${{ steps.job.outputs.resume }}
           JOB_ID: ${{ steps.job.outputs.id }}
         run: gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "p2-checkpoint-$JOB_ID" --dir .resume
+      - name: Fetch previous image for reproducibility comparison
+        if: steps.job.outputs.resume != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.job.outputs.resume }}
+          JOB_ID: ${{ steps.job.outputs.id }}
+        run: |
+          if ! gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "p2-result-$JOB_ID" --dir .visual-base; then
+            echo "Previous run has no result bundle; continuing from the checkpoint"
+          fi
+      - name: Protocol tests
+        run: node worker/protocol.test.cjs
       - name: Provision standard runner
         run: |
           sudo apt-get update -qq

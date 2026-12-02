@@ -10,8 +10,9 @@ current = Image.open(output / "game.png").convert("RGB")
 if current.size != (800, 450) or len(set(current.resize((40, 22)).getdata())) < 45:
     raise ValueError("Capture is blank or has unexpected dimensions")
 report = {"size": list(current.size), "nonblank": True, "reference": None}
-if slug:
-    baseline = Image.open(Path("references") / (slug + ".png")).convert("RGB")
+reference_path = Path("references") / (slug + ".png") if slug else Path(".visual-base/game.png")
+if slug or reference_path.is_file():
+    baseline = Image.open(reference_path).convert("RGB")
     if baseline.size != current.size:
         raise ValueError("Reference must match the capture dimensions")
     difference = ImageChops.difference(baseline, current)
@@ -21,7 +22,7 @@ if slug:
     for i, panel in enumerate([baseline, current, bright]):
         sheet.paste(panel, (800 * i, 0))
     sheet.save(output / "compare.png")
-    report.update(reference=slug, normalized_mean_absolute_error=mean, threshold=0.09, within_threshold=mean <= 0.09)
+    report.update(reference=slug or 'prior-run/game.png', normalized_mean_absolute_error=mean, threshold=0.09, within_threshold=mean <= 0.09)
 else:
     report["comparison"] = "baseline_not_requested"
 (output / "visual.json").write_text(json.dumps(report, indent=2) + "\n")
