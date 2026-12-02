@@ -1,0 +1,61 @@
+name: P2 autonomous
+on:
+  push:
+    branches: [p2-autonomous]
+    paths: ['requests/current.json', '.github/workflows/autonomous.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: p2-autonomous-runner
+  cancel-in-progress: false
+jobs:
+  workshop:
+    if: github.event.repository.visibility == 'public' && github.ref == 'refs/heads/p2-autonomous'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate committed job
+        id: job
+        run: node worker/runner.cjs prepare
+      - name: Fetch prior checkpoint
+        if: steps.job.outputs.resume != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.job.outputs.resume }}
+          JOB_ID: ${{ steps.job.outputs.id }}
+        run: gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name "p2-checkpoint-$JOB_ID" --dir .resume
+      - name: Provision standard runner
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y blender mesa-vulkan-drivers xvfb xauth python3-pil libxkbcommon-x11-0
+          bash worker/install.sh
+          printf 'BLENDER '; blender --version | sed -n '1p'
+      - name: Blender or validated checkpoint
+        run: node worker/runner.cjs blender
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p2-checkpoint-${{ steps.job.outputs.id }}
+          path: out/checkpoint/
+          retention-days: 2
+          if-no-files-found: error
+      - name: Godot author, test, capture and compare
+        run: node worker/runner.cjs finish
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p2-result-${{ steps.job.outputs.id }}
+          path: |
+            out/status.json
+            out/logs/
+            out/workshop.tscn
+            out/game.png
+            out/visual.json
+            out/compare.png
+          retention-days: 2
+          if-no-files-found: error
+
