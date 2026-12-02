@@ -9,7 +9,7 @@ permissions:
   actions: read
 concurrency:
   group: p2-autonomous-runner
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   workshop:
     if: github.event.repository.visibility == 'public' && github.ref == 'refs/heads/p2-autonomous'
@@ -42,11 +42,17 @@ jobs:
       - name: Protocol tests
         run: node worker/protocol.test.cjs
       - name: Provision standard runner
+        timeout-minutes: 4
+        env:
+          DEBIAN_FRONTEND: noninteractive
+          RESUME_ID: ${{ steps.job.outputs.resume }}
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y blender mesa-vulkan-drivers xvfb xauth python3-pil python3-numpy libxkbcommon-x11-0
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 update -qq
+          pkgs=(mesa-vulkan-drivers xvfb xauth python3-pil libxkbcommon-x11-0)
+          if [ -z "$RESUME_ID" ]; then pkgs+=(blender python3-numpy); fi
+          sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 install -y "${pkgs[@]}"
           bash worker/install.sh
-          printf 'BLENDER '; blender --version | sed -n '1p'
+          if [ -z "$RESUME_ID" ]; then printf 'BLENDER '; blender --version | sed -n '1p'; fi
       - name: Blender or validated checkpoint
         run: node worker/runner.cjs blender
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
