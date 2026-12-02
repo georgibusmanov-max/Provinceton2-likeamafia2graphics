@@ -12,5 +12,6 @@ unzip -oq godot.zip
   test -n "$icd"
   echo "VK_DRIVER_FILES=$icd"
   echo "LP_NUM_THREADS=3"
+  echo "PYTHONPATH=/usr/lib/python3/dist-packages"
 } >>"$GITHUB_ENV"
 

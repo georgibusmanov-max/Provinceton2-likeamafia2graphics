@@ -57,7 +57,7 @@ try {
       fs.writeFileSync(path.join(logs,"blender.log"),"BLENDER_REUSED from run "+job.resume_run_id+"\n");
       console.log("BLENDER_REUSED from run "+job.resume_run_id);
     } else {
-      run(stage,process.env.BLENDER,["-b","-t","2","--factory-startup","--python-exit-code","3",
+      run(stage,process.env.BLENDER,["-b","-t","2","--factory-startup","--python-use-system-env","--python-exit-code","3",
         "--python","blender/build_model.py","--",checkpoint,job.color],"BLENDER_PASS",130000);
     }
     write(path.join(checkpoint,"checkpoint.json"),spec.checkpoint(fingerprint,hashOutputs(checkpoint)));
