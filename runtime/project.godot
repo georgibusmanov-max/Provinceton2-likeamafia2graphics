@@ -1,0 +1,17 @@
+config_version=5
+
+[application]
+config/name="Generic 3D world runtime QA"
+config/features=PackedStringArray("4.6", "Forward Plus")
+run/main_scene="res://generated/world.tscn"
+
+[display]
+window/size/viewport_width=800
+window/size/viewport_height=450
+
+[physics]
+common/physics_ticks_per_second=60
+
+[rendering]
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
