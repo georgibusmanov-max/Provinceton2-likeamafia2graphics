@@ -1,7 +1,6 @@
 {
   "version": 1,
-  "id": "ridge-smoke-001",
-  "color": "cedar",
-  "camera": "street",
-  "resume_run_id": "46969871381"
+  "id": "director-door-001",
+  "color": "brick",
+  "camera": "door"
 }
